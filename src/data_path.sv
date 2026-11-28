@@ -1,16 +1,14 @@
 module data_path(
-  input logic clk
+  input logic clk,
+  input logic reg_file_WE, data_mem_WE,
+  input logic [1:0] imm_src,
+  input logic result_src, alu_src, pc_src,
+  input logic [3:0] alu_ctrl,
+  output logic zero,
+  output logic [31:0] instr
 );
-  logic [31:0] pc_next, pc, pc_plus_4, pc_target, instr, rs1_value, alu_result, read_data, write_data, result, src_b;
+  logic [31:0] pc_next, pc, pc_plus_4, pc_target, rs1_value, alu_result, read_data, write_data, result, src_b;
   logic [31:0] imm_ext;
-
-  logic reg_file_WE = 1;
-  logic data_mem_WE = 0;
-  logic [1:0] imm_src = 0;
-  logic result_src = 1;
-  logic alu_src = 1;
-  logic [2:0] alu_ctrl = 3'b000;
-  logic pc_src = 0;
 
   assign pc_next = pc_src ? pc_target : pc_plus_4;
 
@@ -42,20 +40,24 @@ module data_path(
     .src_a(rs1_value),
     .src_b(src_b),
     .ctrl(alu_ctrl),
-    .result(alu_result)
+    .result(alu_result),
+    .zero(zero)
   );
 
   alu pc_alu (
     .src_a(pc),
     .src_b(4),
-    .result(pc_plus_4)
+    .result(pc_plus_4),
+    .ctrl(0),
+    .zero()
   );
 
   alu pc_branch_alu (
     .src_a(pc),
     .src_b(imm_ext),
-    .ctrl(3'b000),
-    .result(pc_target)
+    .ctrl(0),
+    .result(pc_target),
+    .zero()
   );
 
   data_mem data_mem (

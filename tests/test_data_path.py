@@ -3,6 +3,7 @@ import pytest
 from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
 from sim import run
+from test_alu import AluControl
 
 
 async def load_program(dut, instructions: list[int], start: int = 0x0):
@@ -41,6 +42,15 @@ async def test_instruction_flow(dut):
     assert dut.reg_file.A1.value == 0x0
     assert dut.reg_file.RD1.value == 0x0
 
+    # lw x6 -4(x9)
+
+    dut.alu_ctrl.value = AluControl.ADD
+    dut.imm_src.value = 0b00
+    dut.reg_file_WE.value = 1
+    dut.data_mem_WE.value = 0
+    dut.result_src.value = 1
+    dut.alu_src.value = 1
+
     await RisingEdge(dut.clk)
     await Timer(1, unit="ns")
 
@@ -54,6 +64,9 @@ async def test_instruction_flow(dut):
 
     assert dut.reg_file.mem[0x6].value == 0xDEADBEEF
 
+    # lw end
+    # sw start
+
     dut.reg_file_WE.value = 0  # the sw instruction does not write to the register file.
     dut.data_mem_WE.value = 1  # the sw instruction writes to data memory.
     dut.imm_src.value = 0b01  # s-type immediate
@@ -65,28 +78,37 @@ async def test_instruction_flow(dut):
         dut.data_mem.mem[(0x200C >> 2) & 0b111111].value == 0xDEADBEEF
     )  # 0x200C comes from 0x2004 + 8
 
+    # sw end
+    # or start
+
     dut.result_src.value = 0
     dut.alu_src.value = 0
     dut.data_mem_WE.value = 0
     dut.reg_file_WE.value = 1
-    dut.alu_ctrl.value = 0b011
+    dut.alu_ctrl.value = AluControl.OR
 
     await RisingEdge(dut.clk)
     await Timer(1, unit="ns")
 
     assert dut.reg_file.mem[0x4].value == 0xCAFEBABE | 0xDEADBEEF
 
+    # or end
+    # beq start
+
     dut.pc_src.value = 1
     dut.imm_src.value = 0b10
     dut.data_mem_WE.value = 0
     dut.reg_file_WE.value = 1
-    dut.alu_ctrl.value = 0b001
+    dut.alu_ctrl.value = AluControl.ADD
 
     await RisingEdge(dut.clk)
     await Timer(1, unit="ns")
 
     assert dut.reg_file.mem[0x4].value != 42
     assert dut.reg_file.mem[0x4].value == 0xCAFEBABE | 0xDEADBEEF
+
+    # beq end
+    # addi x2, x0, 3 start
 
     dut.reg_file_WE.value = 1
     dut.data_mem_WE.value = 0
