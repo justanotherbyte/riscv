@@ -4,6 +4,7 @@ module data_path(
   input logic [1:0] imm_src,
   input logic result_src, alu_src, pc_src,
   input logic [3:0] alu_ctrl,
+  input logic rst,
   output logic zero,
   output logic [31:0] instr
 );
@@ -22,7 +23,7 @@ module data_path(
     .A2(instr[24:20]),
     .A3(instr[11:7]),
     .clk(clk),
-    .WE3(reg_file_WE),
+    .WE3(rst ? 0 : reg_file_WE),
     .RD1(rs1_value),
     .RD2(write_data),
     .WD3(result)
@@ -62,7 +63,7 @@ module data_path(
 
   data_mem data_mem (
     .clk(clk),
-    .WE(data_mem_WE),
+    .WE(rst ? 0 : data_mem_WE),
     .A(alu_result),
     .WD(write_data),
     .RD(read_data)

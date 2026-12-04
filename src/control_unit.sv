@@ -19,7 +19,7 @@ module control_unit (
   opcode_t opcode;
   assign opcode = opcode_t'(op);
 
-  assign pc_src = (opcode == BRANCH) ? (zero != funct3[0]) : 0;
+  assign pc_src = (opcode == BRANCH) & (zero ^ funct3[0] ^ funct3[2]);
 
   always_comb begin : compute_controls
     case (opcode) 
@@ -45,21 +45,16 @@ module control_unit (
         reg_file_WE = 1;
         data_mem_WE = 0;
         result_src = 0;
-        alu_ctrl = {1'b0, funct3};
+        // only srai uses funct7_5; for addi that bit belongs to the immediate
+        alu_ctrl = {funct3 == 3'b101 ? funct7_5 : 1'b0, funct3};
       end
       BRANCH: begin
         imm_src = 2'b10;
-        alu_src = 1;
+        alu_src = 0;
         reg_file_WE = 0;
         data_mem_WE = 0;
         result_src = 'x;
-
-        case (funct3) 
-          3'b000, 3'b001: alu_ctrl = SUB;
-          3'b100, 3'b101: alu_ctrl = SLT;
-          3'b110, 3'b111: alu_ctrl = SLTU;
-          default: alu_ctrl = 'x;
-        endcase
+        alu_ctrl = {~funct3[2], 1'b0, funct3[2:1]};  // 00x SUB, 10x SLT, 11x SLTU
       end
       LOAD: begin
         imm_src = 2'b00;
